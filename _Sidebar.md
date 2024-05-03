@@ -3,6 +3,10 @@
 * [本地安装](https://github.com/MeetWq/meme-generator/wiki/%E6%9C%AC%E5%9C%B0%E5%AE%89%E8%A3%85)
 * [Docker 部署](https://github.com/MeetWq/meme-generator/wiki/Docker-%E9%83%A8%E7%BD%B2)
 
+### 配置
+
+* [配置](https://github.com/MeetWq/meme-generator/wiki/%E9%85%8D%E7%BD%AE)
+
 ### 使用
 
 * [通过命令行使用](https://github.com/MeetWq/meme-generator/wiki/%E9%80%9A%E8%BF%87%E5%91%BD%E4%BB%A4%E8%A1%8C%E4%BD%BF%E7%94%A8)
