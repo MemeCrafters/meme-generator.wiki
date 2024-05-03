@@ -5,7 +5,7 @@
 
 ### 配置
 
-* [配置](https://github.com/MeetWq/meme-generator/wiki/%E9%85%8D%E7%BD%AE)
+* [配置文件](https://github.com/MeetWq/meme-generator/wiki/%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6)
 
 ### 使用
 
