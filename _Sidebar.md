@@ -14,3 +14,7 @@
 * [通过 api 方式调用](https://github.com/MeetWq/meme-generator/wiki/%E9%80%9A%E8%BF%87-api-%E6%96%B9%E5%BC%8F%E8%B0%83%E7%94%A8)
 * [接入聊天机器人使用](https://github.com/MeetWq/meme-generator/wiki/%E6%8E%A5%E5%85%A5%E8%81%8A%E5%A4%A9%E6%9C%BA%E5%99%A8%E4%BA%BA%E4%BD%BF%E7%94%A8)
 
+### 其他
+
+* [加载其他表情](https://github.com/MeetWq/meme-generator/wiki/%E5%8A%A0%E8%BD%BD%E5%85%B6%E4%BB%96%E8%A1%A8%E6%83%85)
+* [新表情编写指北](https://github.com/MeetWq/meme-generator/wiki/%E6%96%B0%E8%A1%A8%E6%83%85%E7%BC%96%E5%86%99%E6%8C%87%E5%8C%97)
