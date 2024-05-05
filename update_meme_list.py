@@ -80,14 +80,14 @@ def meme_doc(meme: Meme) -> str:
     if args := meme.params_type.args_type:
         parser = args.parser
         parser_info = parser.format_help()
-        parser_info = parser_info.replace("update_doc.py", f"meme generate {meme.key}")
+        parser_info = parser_info.replace("update_meme_list.py", f"meme generate {meme.key}")
     else:
         parser_info = ""
 
     def image_doc(name: str) -> str:
         for path in image_path.iterdir():
             if name == path.stem:
-                img_path = path.relative_to(Path("docs"))
+                img_path = path.relative_to(current_path)
                 return (
                     '<div align="left">\n'
                     f'  <img src="{img_path}" width="200" />\n'
