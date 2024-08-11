@@ -1,45 +1,62 @@
-import asyncio
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any
 
 import filetype
-
+from arclet.alconna import TextFormatter
 from meme_generator import get_memes
 from meme_generator.meme import Meme
+from pil_utils import BuildImage
 
 memes = sorted(get_memes(), key=lambda meme: meme.key)
 
 current_path = Path(__file__).parent
 image_path = current_path / "images"
+thumb_path = current_path / "thumbs"
 md_path = current_path / "表情列表.md"
 
+image_path.mkdir(exist_ok=True, parents=True)
+thumb_path.mkdir(exist_ok=True, parents=True)
 
-async def generate_preview_images():
+
+def generate_preview_images():
     for meme in memes:
 
-        async def generate_image(name: str, args: Dict[str, Any] = {}):
+        def generate_image(name: str, args: dict[str, Any] = {}):
             for path in image_path.iterdir():
                 if name == path.stem:
                     return
 
-            result = await meme.generate_preview(args=args)
+            result = meme.generate_preview(args=args)
             content = result.getvalue()
             ext = filetype.guess_extension(content)
             filename = f"{name}.{ext}"
             with open(image_path / filename, "wb") as f:
                 f.write(content)
 
-        await generate_image(f"{meme.key}")
+            img = BuildImage.open(result)
+            if img.width > 150:
+                result_resized = img.convert("RGBA").resize_width(150).save_jpg()
+            else:
+                result_resized = img.save_jpg()
+            content_resized = result_resized.getvalue()
+            ext_resized = filetype.guess_extension(content_resized)
+            filename_resized = f"{name}.{ext_resized}"
+            with open(thumb_path / filename_resized, "wb") as f:
+                f.write(content_resized)
+
+        generate_image(meme.key)
         if args := meme.params_type.args_type:
-            if instances := args.instances:
-                for i, instance in enumerate(instances):
-                    await generate_image(f"{meme.key}_instance{i}", instance.dict())
+            if examples := args.args_examples:
+                for i, example in enumerate(examples):
+                    generate_image(f"{meme.key}_instance{i}", example.dict())
 
 
 def meme_doc(meme: Meme) -> str:
     keywords = "、".join([f"`{keyword}`" for keyword in meme.keywords])
-
-    patterns = "、".join([f"`{pattern}`" for pattern in meme.patterns])
+    shortcuts = "、".join(
+        [f'"{shortcut.humanized or shortcut.key}"' for shortcut in meme.shortcuts]
+    )
+    tags = "、".join([f'"{tag}"' for tag in meme.tags])
 
     image_num = f"`{meme.params_type.min_images}`"
     if meme.params_type.max_images > meme.params_type.min_images:
@@ -53,7 +70,7 @@ def meme_doc(meme: Meme) -> str:
         f"{', '.join([f'`{text}`' for text in meme.params_type.default_texts])}"
     )
 
-    def arg_info(name: str, info: Dict[str, Any]) -> str:
+    def arg_info(name: str, info: dict[str, Any]) -> str:
         text = (
             f"    - `{name}`\n"
             f"        - 描述：{info.get('description', '')}\n"
@@ -66,8 +83,8 @@ def meme_doc(meme: Meme) -> str:
         return text
 
     if args := meme.params_type.args_type:
-        model = args.model
-        properties: Dict[str, Dict[str, Any]] = (
+        model = args.args_model
+        properties: dict[str, dict[str, Any]] = (
             model.schema().get("properties", {}).copy()
         )
         properties.pop("user_infos")
@@ -77,32 +94,45 @@ def meme_doc(meme: Meme) -> str:
     else:
         args_info = ""
 
-    if args := meme.params_type.args_type:
-        parser = args.parser
-        parser_info = parser.format_help()
-        parser_info = parser_info.replace("update_meme_list.py", f"meme generate {meme.key}")
-    else:
-        parser_info = ""
+    parser_info = ""
+    if args_type := meme.params_type.args_type:
+        formater = TextFormatter()
+        for option in args_type.parser_options:
+            opt = option.option()
+            alias_text = (
+                " ".join(opt.requires)
+                + (" " if opt.requires else "")
+                + "│".join(sorted(opt.aliases, key=len))
+            )
+            parser_info += (
+                f"    - {alias_text}{opt.separators[0]}"
+                f"{formater.parameters(opt.args)} {opt.help_text}\n"
+            )
 
     def image_doc(name: str) -> str:
+        img_path = Path()
+        tmb_path = Path()
         for path in image_path.iterdir():
             if name == path.stem:
                 img_path = path.relative_to(current_path)
-                return (
-                    '<div align="left">\n'
-                    f'  <img src="{img_path}" width="200" />\n'
-                    "</div>"
-                )
-        return ""
+        for path in thumb_path.iterdir():
+            if name == path.stem:
+                tmb_path = path.relative_to(current_path)
+
+        return (
+            f'<div align="left" href="{img_path}">\n'
+            f'  <img src="{tmb_path}" />\n'
+            "</div>"
+        )
 
     preview_image = ""
     if args := meme.params_type.args_type:
-        if instances := args.instances:
+        if examples := args.args_examples:
             preview_image = "\n\n".join(
                 [
-                    f"> 参数：{instance.json(exclude={'user_infos'})}\n"
+                    f"> 参数：{example.json(exclude={'user_infos'})}\n"
                     + image_doc(meme.key + f"_instance{i}")
-                    for i, instance in enumerate(instances)
+                    for i, example in enumerate(examples)
                 ]
             )
     if not preview_image:
@@ -111,16 +141,13 @@ def meme_doc(meme: Meme) -> str:
     return (
         f"## {meme.key}\n\n"
         + f"- 关键词：{keywords}\n"
-        + (f"- 正则表达式：{patterns}\n" if patterns else "")
+        + (f"快捷指令：{shortcuts}\n" if shortcuts else "")
+        + (f"标签：{tags}\n" if tags else "")
         + f"- 需要图片数目：{image_num}\n"
         + f"- 需要文字数目：{text_num}\n"
         + (f"- 默认文字：[{default_texts}]\n" if default_texts else "")
         + (f"- 其他参数：{args_info}\n" if args_info else "")
-        + (
-            f"- 其他参数（命令行选项）：\n```shell\n{parser_info}```\n\n"
-            if parser_info
-            else ""
-        )
+        + (f"- 其他参数（命令行选项）：\n{parser_info}\n" if parser_info else "")
         + "- 预览：\n"
         + f"{preview_image}"
     )
@@ -141,11 +168,10 @@ def generate_doc():
         f.write(doc)
 
 
-async def main():
-    await generate_preview_images()
+def main():
+    generate_preview_images()
     generate_doc()
 
 
 if __name__ == "__main__":
-    loop = asyncio.new_event_loop()
-    loop.run_until_complete(main())
+    main()
