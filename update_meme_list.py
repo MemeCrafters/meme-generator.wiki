@@ -118,19 +118,14 @@ def meme_doc(meme: Meme) -> str:
         for path in thumb_path.iterdir():
             if name == path.stem:
                 tmb_path = path.relative_to(current_path)
-
-        return (
-            f'<div align="left" href="{img_path}">\n'
-            f'  <img src="{tmb_path}" />\n'
-            "</div>"
-        )
+        return f"[![]({tmb_path})]({img_path})"
 
     preview_image = ""
     if args := meme.params_type.args_type:
         if examples := args.args_examples:
             preview_image = "\n\n".join(
                 [
-                    f"> 参数：{example.json(exclude={'user_infos'})}\n"
+                    f"> 参数：{example.json(exclude={'user_infos'})}\n\n"
                     + image_doc(meme.key + f"_instance{i}")
                     for i, example in enumerate(examples)
                 ]
@@ -148,7 +143,7 @@ def meme_doc(meme: Meme) -> str:
         + (f"- 默认文字：[{default_texts}]\n" if default_texts else "")
         + (f"- 其他参数：{args_info}\n" if args_info else "")
         + (f"- 其他参数（命令行选项）：\n{parser_info}\n" if parser_info else "")
-        + "- 预览：\n"
+        + "- 预览：\n\n"
         + f"{preview_image}"
     )
 
